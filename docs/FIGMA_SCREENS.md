@@ -422,3 +422,19 @@ states). One flow at a time, in this order, each approved before the next.
 - **Gap for design:** neither the library nor code has a **loading button** (all-button has no Loading state, and
   Spinner is 48 only), so the spinner can't sit inside the button; Sending shows it beside the disabled button.
   A Loading state on all-button (a 20 spinner in the leading icon's place) and a FinButton `loading` prop would close it.
+
+### Table cells back to plain text (S1, S2, S4, S6): 1 Dec 2026
+
+As the Storybook pages (branch `feat/table-plain-text`): every **Table - Cell** `Type=Link` on Admin UI V0.2 is now a
+`Type=Default` cell with the same text (Table cell text), in the same place and with the same width. 154 cells in
+19 frames, plus 1 cell tried first: no Link cells are left on the page.
+
+| Flow | Column | Frames |
+|---|---|---|
+| S1 Programme configuration | Conversion rate | List, Add, Details, Edit, Remove, Removed |
+| S2 Tier management | Tier name, Upgrade threshold, Downgrade threshold, Earn multiplier | List, Add tier, Details, Edit tier, Remove tier, Removed |
+| S4 Focus areas | Lessons (count), Questions (count) | List, Add focus area, Edit focus area, Remove focus area, Lessons, Add lesson |
+| S6 Reports | Active balance | List |
+
+- **How:** each Link cell in the row's Cell Slot was replaced by a copy of a Default cell from the same row, so the
+  cells stay library instances (no detaching).

@@ -47,7 +47,7 @@ const openRowAction = async (canvasElement: HTMLElement, tier: string, action = 
 /**
  * Tier management (Figma `152:6162`, DESIGN.md §8.6), built only from the system's components and the same way as
  * Programme configuration: FinAppShell, FinTable with its toolbar (search, Add), filters on the Level and Status columns and
- * the row actions menu. The tier name, thresholds and multiplier are links that go nowhere yet. Use the viewport
+ * the row actions menu. The tier name, thresholds and multiplier are plain text. Use the viewport
  * menu for 1920, 1440, 1280 and 1024. Add opens the add side sheet; View (or a row click) the details, Edit the edit
  * sheet, Remove the remove dialog and then the removed snackbar. **Rows** (Controls) sets how many tiers the table
  * starts with: 0 for none, up to 12 (two pages).

@@ -54,9 +54,7 @@ const columns: FinTableColumn<ProgrammeConfig>[] = [
   {
     key: 'rate',
     header: 'Conversion rate',
-    type: 'link',
     value: (c) => `${number(c.pointsPerUnit)} pts = ${money(c.unitValue ?? 1)}`,
-    href: (c) => `#loyalty/programme/${c.id}/conversion`,
   },
   { key: 'min', header: 'Min conversion (pts)', width: 200, value: (c) => number(c.minConversion) },
 ];
