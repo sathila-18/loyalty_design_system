@@ -14,7 +14,6 @@ import { NOT_AVAILABLE } from '../common/format';
 import { useBackOnline, usePageLoad, usePageNotices, type PageApi } from '../common/pageApi';
 import { ConnectionError, LoadError, PageNotices } from '../common/PageStates';
 import pageStyles from '../common/PageStates.module.css';
-import { LevelLink, LevelLinkProvider } from '../LevelLink';
 import { PAGE_TABLE_VARIANT, usePageSideNav } from '../pageShell';
 import { ACTIVITY_TYPES, DURATIONS, TIERS, activeBalance, number, rangeStart, shortDate, signed, type Activity, type Customer, type Duration } from './reportModel';
 import styles from './Reports.module.css';
@@ -29,7 +28,6 @@ export interface ReportsProps {
   api?: PageApi;
 }
 
-const customerHref = (c: Customer) => `#reports/customers/${c.id}`;
 const sum = (customers: Customer[], pick: (c: Customer) => number) => number(customers.reduce((total, c) => total + pick(c), 0));
 
 /** The customer list's columns (Figma `435:90575`). */
@@ -44,8 +42,7 @@ const customerColumns: FinTableColumn<Customer>[] = [
   { key: 'redeemed', header: 'Redeemed', width: 128, value: (c) => number(c.redeemed) },
   { key: 'converted', header: 'Converted', width: 128, value: (c) => number(c.converted) },
   { key: 'expired', header: 'Expired', width: 128, value: (c) => number(c.expired) },
-  // Opens the customer's points history, as View (decided 28 Oct 2026).
-  { key: 'balance', header: 'Active balance', width: 160, type: 'link', value: (c) => number(activeBalance(c)), href: customerHref, linkAs: LevelLink },
+  { key: 'balance', header: 'Active balance', width: 160, value: (c) => number(activeBalance(c)) },
   { key: 'last', header: 'Last activity', width: 152, value: (c) => shortDate(c.lastActivity) },
 ];
 
@@ -65,8 +62,7 @@ const activityColumns: FinTableColumn<Activity>[] = [
 /**
  * Pages → Report management → Reports (Figma section `162:18060`, DESIGN.md §8.6): customers' points, read only. The
  * summary cards (FinStatCard) over the customer table: search by name or number, Tier as the column's filter (no
- * Segment filter, decided 28 Oct 2026); View in the ⋮ menu, a row click or the Active
- * balance opens the customer's **points history** (`440:94624`): their cards and activity, Type as the column's
+ * Segment filter, decided 28 Oct 2026); View in the ⋮ menu or a row click opens the customer's **points history** (`440:94624`): their cards and activity, Type as the column's
  * filter and a Duration chip (ranges; a custom date range comes later); the header's back button returns. The screens'
  * Consumption type chip is dropped (decided 28 Oct 2026).
  */
@@ -96,11 +92,6 @@ export function Reports({ customers, initialCustomerId, onAction = () => undefin
     setCustomerId(null);
     setQuery('');
     setFilters({});
-  };
-  const navigate = (href: string) => {
-    const id = Number(href.split('/').pop());
-    const target = customers.find((c) => c.id === id);
-    if (target) open(target);
   };
   const clear = () => {
     setQuery('');
@@ -225,14 +216,12 @@ export function Reports({ customers, initialCustomerId, onAction = () => undefin
   }
 
   return (
-    <LevelLinkProvider navigate={navigate}>
-      <FinAppShell sideNav={sideNav} header={{ ...header, notificationProps: { notification: 'number', count: 120 } }}>
-        <div className={pageStyles.page}>
-          {!online && <ConnectionError />}
-          {content}
-        </div>
-        <PageNotices notices={notices} onDismiss={dismiss} />
-      </FinAppShell>
-    </LevelLinkProvider>
+    <FinAppShell sideNav={sideNav} header={{ ...header, notificationProps: { notification: 'number', count: 120 } }}>
+      <div className={pageStyles.page}>
+        {!online && <ConnectionError />}
+        {content}
+      </div>
+      <PageNotices notices={notices} onDismiss={dismiss} />
+    </FinAppShell>
   );
 }

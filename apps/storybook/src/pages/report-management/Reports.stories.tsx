@@ -8,8 +8,8 @@ const body = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.
 
 /**
  * Reports (Figma section `162:18060`, DESIGN.md §8.6), read only, built from the system's components: the summary
- * cards (FinStatCard) over the customer table (search, the Tier column's filter). View, a row click
- * or the Active balance opens the customer's points history (`440:94624`); the back button returns. **Rows**
+ * cards (FinStatCard) over the customer table (search, the Tier column's filter). View or a row
+ * click opens the customer's points history (`440:94624`); the back button returns. **Rows**
  * (Controls) sets how many customers the list starts with (0 to 25). The negative states are as Pages/Common states.
  */
 type PageArgs = Omit<ReportsProps, 'customers'> & { rows: number };

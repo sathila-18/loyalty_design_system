@@ -4,7 +4,6 @@ import { NOT_AVAILABLE } from '../common/format';
 import { useBackOnline, useFlakyCall, usePageLoad, usePageNotices, type PageApi } from '../common/pageApi';
 import { ConnectionError, LoadError, PageNotices } from '../common/PageStates';
 import pageStyles from '../common/PageStates.module.css';
-import { LevelLink, LevelLinkProvider } from '../LevelLink';
 import { PAGE_TABLE_VARIANT, usePageSideNav } from '../pageShell';
 import { RecordDetails } from '../RecordDetails';
 import { FocusAreaForm } from './FocusAreaForm';
@@ -35,8 +34,6 @@ const statusColumn = <Row extends { published: boolean }>(): FinTableColumn<Row>
 });
 
 
-const areaHref = (area: FocusArea) => `#gamification/focus/${area.id}`;
-const lessonHref = (areaId: number, lesson: Lesson) => `#gamification/focus/${areaId}/lessons/${lesson.id}`;
 const byOrder = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order);
 
 type Removing =
@@ -47,9 +44,9 @@ type Removing =
 /**
  * Pages → Gamification → Focus areas (Figma section `57:13928`, DESIGN.md §8.6): three lists, each in the app shell
  * and built as the other list pages (search, a Status column filter, the ⋮ menu, add / edit side sheets, a remove
- * dialog and snackbar, empty states, the Common states). **Focus areas** (`413:39213`) → View, a row click or its
- * lessons link opens its **lessons** (`420:42435`) → View, a row click or its questions link opens its **questions**
- * (`420:45368`) → View or a row click opens the question's details (decided 28 Oct 2026). The header's back button
+ * dialog and snackbar, empty states, the Common states). **Focus areas** (`413:39213`) → View or a row click opens its
+ * **lessons** (`420:42435`) → View or a row click opens its **questions** (`420:45368`; the counts are plain text,
+ * links removed 1 Dec 2026) → View or a row click opens the question's details (decided 28 Oct 2026). The header's back button
  * goes up a level.
  */
 export function FocusAreas({ focusAreas, initialLevel, onAction = () => undefined, api = {} }: FocusAreasProps) {
@@ -84,10 +81,6 @@ export function FocusAreas({ focusAreas, initialLevel, onAction = () => undefine
     setFilters({});
     setViewing(null);
   };
-  const navigate = (href: string) => {
-    const [, areaId, lessonId] = href.match(/focus\/(\d+)(?:\/lessons\/(\d+))?/) ?? [];
-    if (areaId) go(Number(areaId), lessonId ? Number(lessonId) : null);
-  };
   const openArea = (a: FocusArea) => {
     onAction(`View: ${a.name}`);
     go(a.id);
@@ -111,21 +104,13 @@ export function FocusAreas({ focusAreas, initialLevel, onAction = () => undefine
   const areaColumns: FinTableColumn<FocusArea>[] = [
     { key: 'order', header: 'Order', width: 120, value: (a) => padded(a.order) },
     { key: 'name', header: 'Focus area', minWidth: 240 },
-    { key: 'lessons', header: 'Lessons', width: 200, type: 'link', value: (a) => count(a.lessons.length, 'lesson', 'lessons'), href: areaHref, linkAs: LevelLink },
+    { key: 'lessons', header: 'Lessons', width: 200, value: (a) => count(a.lessons.length, 'lesson', 'lessons') },
     statusColumn<FocusArea>(),
   ];
   const lessonColumns: FinTableColumn<Lesson>[] = [
     { key: 'order', header: 'Order', width: 120, value: (l) => padded(l.order) },
     { key: 'topic', header: 'Lesson topic', minWidth: 240 },
-    {
-      key: 'questions',
-      header: 'Questions',
-      width: 200,
-      type: 'link',
-      value: (l) => count(l.questions.length, 'question', 'questions'),
-      href: (l) => lessonHref(level.areaId ?? 0, l),
-      linkAs: LevelLink,
-    },
+    { key: 'questions', header: 'Questions', width: 200, value: (l) => count(l.questions.length, 'question', 'questions') },
     statusColumn<Lesson>(),
   ];
   const questionNo = (q: Question) => padded(questions.indexOf(q) + 1);
@@ -338,90 +323,88 @@ export function FocusAreas({ focusAreas, initialLevel, onAction = () => undefine
   const saved = (item: string, editing: boolean) => notify({ text: `${item} ${editing ? 'saved' : 'added'} successfully`, tone: 'success' });
 
   return (
-    <LevelLinkProvider navigate={navigate}>
-      <FinAppShell sideNav={sideNav} header={{ ...header, notificationProps: { notification: 'number', count: 120 } }}>
-        <div className={pageStyles.page}>
-          {!online && <ConnectionError />}
-          {table}
-        </div>
-        <FocusAreaForm
-          key={`area-${areaForm.key}`}
-          open={areaForm.open}
-          {...(areaForm.area ? { area: areaForm.area } : {})}
-          total={areas.length}
+    <FinAppShell sideNav={sideNav} header={{ ...header, notificationProps: { notification: 'number', count: 120 } }}>
+      <div className={pageStyles.page}>
+        {!online && <ConnectionError />}
+        {table}
+      </div>
+      <FocusAreaForm
+        key={`area-${areaForm.key}`}
+        open={areaForm.open}
+        {...(areaForm.area ? { area: areaForm.area } : {})}
+        total={areas.length}
+        offline={!online}
+        onClose={() => setAreaForm((c) => ({ ...c, open: false }))}
+        onSave={(values) => {
+          if (!saveCall()) return false;
+          const editing = areaForm.area;
+          setAreas((current) => placeAt(current, editing ? { ...editing, ...values } : { id: nextId(current), lessons: [], ...values }, values.order));
+          onAction(`Saved: ${values.name}`);
+          saved('Focus area', !!editing);
+        }}
+      />
+      {area && (
+        <LessonForm
+          key={`lesson-${lessonForm.key}`}
+          open={lessonForm.open}
+          {...(lessonForm.lesson ? { lesson: lessonForm.lesson } : {})}
+          focusArea={area.name}
+          total={area.lessons.length}
           offline={!online}
-          onClose={() => setAreaForm((c) => ({ ...c, open: false }))}
+          onClose={() => setLessonForm((c) => ({ ...c, open: false }))}
           onSave={(values) => {
             if (!saveCall()) return false;
-            const editing = areaForm.area;
-            setAreas((current) => placeAt(current, editing ? { ...editing, ...values } : { id: nextId(current), lessons: [], ...values }, values.order));
-            onAction(`Saved: ${values.name}`);
-            saved('Focus area', !!editing);
+            const editing = lessonForm.lesson;
+            updateLessons((lessons) => placeAt(lessons, editing ? { ...editing, ...values } : { id: nextId(lessons), questions: [], ...values }, values.order));
+            onAction(`Saved: ${values.topic}`);
+            saved('Lesson', !!editing);
           }}
         />
-        {area && (
-          <LessonForm
-            key={`lesson-${lessonForm.key}`}
-            open={lessonForm.open}
-            {...(lessonForm.lesson ? { lesson: lessonForm.lesson } : {})}
-            focusArea={area.name}
-            total={area.lessons.length}
-            offline={!online}
-            onClose={() => setLessonForm((c) => ({ ...c, open: false }))}
-            onSave={(values) => {
-              if (!saveCall()) return false;
-              const editing = lessonForm.lesson;
-              updateLessons((lessons) => placeAt(lessons, editing ? { ...editing, ...values } : { id: nextId(lessons), questions: [], ...values }, values.order));
-              onAction(`Saved: ${values.topic}`);
-              saved('Lesson', !!editing);
-            }}
-          />
-        )}
-        {lesson && (
-          <QuestionForm
-            key={`question-${questionForm.key}`}
-            open={questionForm.open}
-            {...(questionForm.question ? { question: questionForm.question } : {})}
-            lesson={lesson.topic}
-            offline={!online}
-            onClose={() => setQuestionForm((c) => ({ ...c, open: false }))}
-            onSave={(values) => {
-              if (!saveCall()) return false;
-              const editing = questionForm.question;
-              updateQuestions((qs) => (editing ? qs.map((q) => (q.id === editing.id ? { ...q, ...values } : q)) : [...qs, { id: nextId(qs), ...values }]));
-              onAction(`Saved: ${values.text}`);
-              saved('Question', !!editing);
-            }}
-          />
-        )}
-        <RecordDetails
-          record={viewing}
-          getName={(q) => `Question ${questionNo(q)}`}
-          columns={questionDetails}
-          onClose={() => setViewing(null)}
-          onEdit={editQuestion}
-          onRemove={(q) => askRemove({ kind: 'question', item: q, open: true })}
-          actionsDisabled={!online}
-        />
-        <FinDialog
-          open={removing?.open ?? false}
-          onClose={closeRemove}
-          title={`Remove ${removing?.kind ?? 'item'}`}
-          secondaryButton={{ label: 'Cancel', onClick: closeRemove }}
-          primaryButton={{
-            label: 'Remove',
-            tone: 'destructive',
-            onClick: () => {
-              if (!removing) return;
-              closeRemove();
-              remove(removing);
-            },
+      )}
+      {lesson && (
+        <QuestionForm
+          key={`question-${questionForm.key}`}
+          open={questionForm.open}
+          {...(questionForm.question ? { question: questionForm.question } : {})}
+          lesson={lesson.topic}
+          offline={!online}
+          onClose={() => setQuestionForm((c) => ({ ...c, open: false }))}
+          onSave={(values) => {
+            if (!saveCall()) return false;
+            const editing = questionForm.question;
+            updateQuestions((qs) => (editing ? qs.map((q) => (q.id === editing.id ? { ...q, ...values } : q)) : [...qs, { id: nextId(qs), ...values }]));
+            onAction(`Saved: ${values.text}`);
+            saved('Question', !!editing);
           }}
-        >
-          {removeBody(removing)}
-        </FinDialog>
-        <PageNotices notices={notices} onDismiss={dismiss} />
-      </FinAppShell>
-    </LevelLinkProvider>
+        />
+      )}
+      <RecordDetails
+        record={viewing}
+        getName={(q) => `Question ${questionNo(q)}`}
+        columns={questionDetails}
+        onClose={() => setViewing(null)}
+        onEdit={editQuestion}
+        onRemove={(q) => askRemove({ kind: 'question', item: q, open: true })}
+        actionsDisabled={!online}
+      />
+      <FinDialog
+        open={removing?.open ?? false}
+        onClose={closeRemove}
+        title={`Remove ${removing?.kind ?? 'item'}`}
+        secondaryButton={{ label: 'Cancel', onClick: closeRemove }}
+        primaryButton={{
+          label: 'Remove',
+          tone: 'destructive',
+          onClick: () => {
+            if (!removing) return;
+            closeRemove();
+            remove(removing);
+          },
+        }}
+      >
+        {removeBody(removing)}
+      </FinDialog>
+      <PageNotices notices={notices} onDismiss={dismiss} />
+    </FinAppShell>
   );
 }

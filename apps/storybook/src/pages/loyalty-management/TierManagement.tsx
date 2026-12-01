@@ -10,7 +10,6 @@ import {
   type FinTableFilters,
 } from '@finspace-loyalty/ui';
 import { PAGE_TABLE_VARIANT, usePageSideNav } from '../pageShell';
-import { PendingLink } from '../PendingLink';
 import { RecordDetails } from '../RecordDetails';
 import { TierForm, type TierValues } from './TierForm';
 import { TIER_LEVELS, type Tier } from './tiers';
@@ -27,18 +26,15 @@ const status = (active: boolean) => (active ? 'Active' : 'Inactive');
 /** Lowest level first; within a level, the lowest upgrade threshold first. */
 const byLevel = (a: Tier, b: Tier) => TIER_LEVELS.indexOf(a.level) - TIER_LEVELS.indexOf(b.level) || a.upgradeThreshold - b.upgradeThreshold;
 
-/** The link columns go nowhere yet (decided 27 Oct 2026): design will say where. */
-const pending = { type: 'link', href: () => '#', linkAs: PendingLink } as const;
-
 /** The list's columns; the details sheet shows each one as a row. */
 const columns: FinTableColumn<Tier>[] = [
   { key: 'no', header: 'No.', width: 80, value: (t) => String(t.id).padStart(2, '0') },
   // Level before Tier name, as the screen (decided 27 Oct 2026); filtered by level, lowest first.
   { key: 'level', header: 'Level', filter: { options: TIER_LEVELS.map((level) => ({ value: level, label: level })) } },
-  { key: 'name', header: 'Tier name', minWidth: 176, ...pending },
-  { key: 'upgrade', header: 'Upgrade threshold (pts)', width: 216, value: (t) => number(t.upgradeThreshold), ...pending },
-  { key: 'downgrade', header: 'Downgrade threshold (pts)', width: 232, value: (t) => number(t.downgradeThreshold), ...pending },
-  { key: 'multiplier', header: 'Earn multiplier', value: (t) => multiplier(t.earnMultiplier), ...pending },
+  { key: 'name', header: 'Tier name', minWidth: 176 },
+  { key: 'upgrade', header: 'Upgrade threshold (pts)', width: 216, value: (t) => number(t.upgradeThreshold) },
+  { key: 'downgrade', header: 'Downgrade threshold (pts)', width: 232, value: (t) => number(t.downgradeThreshold) },
+  { key: 'multiplier', header: 'Earn multiplier', value: (t) => multiplier(t.earnMultiplier) },
   {
     key: 'status',
     header: 'Status',
@@ -54,7 +50,7 @@ const columns: FinTableColumn<Tier>[] = [
  * Pages → Loyalty management → Tier management (Figma `152:6162`, DESIGN.md §8.6): the tiers, sorted by level, in
  * the app shell. Built the same way as Programme configuration: search by tier name, filter from the
  * Level and Status columns' dropdowns, act on a row from its ⋮ menu (Figma's inline action buttons wait for its action cell,
- * decided 27 Oct 2026). The tier name, thresholds and multiplier are links with no destination yet. Add opens the add
+ * decided 27 Oct 2026). The tier name, thresholds and multiplier are plain text (links removed 1 Dec 2026). Add opens the add
  * side sheet (`345:14560`); a saved tier is added to the table. View, or a click on the row, opens the details sheet
  * (code first). Edit, in the row menu or the details sheet, opens the same form with the row's values (code first).
  * Remove asks in a dialog (`347:16831`) and then takes the row out, with a Success snackbar (`347:17774`). With
