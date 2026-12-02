@@ -247,6 +247,28 @@ describe('FinSideNav', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
+  it('theme row options: only the listed choices show, in System, Light, Dark order; all three with fewer than two', async () => {
+    const user = userEvent.setup();
+    const expectChoices = async (options: ('system' | 'light' | 'dark')[] | undefined, expected: string[]) => {
+      const { unmount } = render(
+        <FinSideNav
+          sections={SECTIONS}
+          type="expanded"
+          profile={{ ...PROFILE, menu: [{ type: 'theme', value: 'light', onValueChange: () => {}, ...(options ? { options } : {}) }] }}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Olivia James' }));
+      const radios = within(screen.getByRole('group', { name: 'Theme' })).getAllByRole('menuitemradio');
+      expect(radios).toHaveLength(expected.length);
+      expected.forEach((name, i) => expect(radios[i]).toHaveAccessibleName(name));
+      unmount();
+    };
+    await expectChoices(['dark', 'light'], ['Light', 'Dark']);
+    await expectChoices(['light', 'system'], ['System', 'Light']);
+    await expectChoices(['light'], ['System', 'Light', 'Dark']);
+    await expectChoices(undefined, ['System', 'Light', 'Dark']);
+  });
+
   it('menuDensity: compact makes the account menu rows compact (items and the Theme row); default without it', async () => {
     const user = userEvent.setup();
     const menu = [

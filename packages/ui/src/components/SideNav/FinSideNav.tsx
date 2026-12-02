@@ -10,7 +10,7 @@ import { FinButton } from '../Button';
 import { FinListItem } from '../ListItem';
 import { FinListStandard } from '../ListStandard';
 import { FinMenu, FinMenuDivider } from '../Menu';
-import { FinSegmentedButton } from '../SegmentedButton';
+import { FinSegmentedButton, type FinSegmentedButtonOption } from '../SegmentedButton';
 import { FinSideNavItem, type FinSideNavItemSelected } from '../SideNavItem';
 import { FinSideNavSubItem } from '../SideNavSubItem';
 import * as styles from './FinSideNav.styles';
@@ -71,6 +71,19 @@ export type FinSideNavVariant = 'default' | 'tree';
 /** The theme choices in the account menu. `system` follows the device (`prefers-color-scheme`). */
 export type FinSideNavTheme = 'system' | 'light' | 'dark';
 
+/** The Theme row's choices, in the order they always show. */
+const THEME_CHOICES: [FinSideNavTheme, FinSideNavTheme, ...FinSideNavTheme[]] = ['system', 'light', 'dark'];
+
+const THEME_ICONS: Record<FinSideNavTheme, FinIconName> = { system: 'desktop_windows', light: 'light_mode', dark: 'dark_mode' };
+
+const THEME_LABELS: Record<FinSideNavTheme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+
+/** The choices to show: the listed ones in System, Light, Dark order; all three when fewer than two are listed. */
+const themeChoices = (options: readonly FinSideNavTheme[] | undefined): [FinSideNavTheme, FinSideNavTheme, ...FinSideNavTheme[]] => {
+  const [first, second, ...rest] = THEME_CHOICES.filter((choice) => options?.includes(choice));
+  return first && second ? [first, second, ...rest] : THEME_CHOICES;
+};
+
 /**
  * The account menu's Theme row (code first, 2 Nov 2026): "Theme" with System, Light and Dark as icon-only menu item
  * radios, each with its name in a tooltip on hover and keyboard focus (3 Nov 2026). Picking one keeps the menu open, so the change shows. The app applies the theme (`data-theme` on `<html>`).
@@ -84,12 +97,27 @@ export interface FinSideNavThemeItem {
   label?: string;
   /** The choices' names (read by screen readers). Default "System", "Light", "Dark". */
   optionLabels?: Partial<Record<FinSideNavTheme, string>>;
+  /**
+   * Code only (2 Dec 2026): which choices show, for example `['light', 'dark']` to leave out System (the device's
+   * setting). They always show in System, Light, Dark order. At least two; with fewer, all three show. Default all
+   * three. `value` must be one of them: without System, the app turns a stored `system` into `light` or `dark`.
+   */
+  options?: FinSideNavTheme[];
   /** A line before this row, to group the ones after it. */
   separator?: boolean;
 }
 
 /** An account menu entry: an item, or the Theme row. */
 export type FinSideNavMenuEntry = FinSideNavMenuItem | FinSideNavThemeItem;
+
+/** The Theme row's segments, keeping FinSegmentedButton's "at least two". */
+const themeOptions = (
+  [first, second, ...rest]: [FinSideNavTheme, FinSideNavTheme, ...FinSideNavTheme[]],
+  labels: FinSideNavThemeItem['optionLabels'],
+): [FinSegmentedButtonOption, FinSegmentedButtonOption, ...FinSegmentedButtonOption[]] => {
+  const option = (choice: FinSideNavTheme) => ({ value: choice, label: labels?.[choice] ?? THEME_LABELS[choice], icon: THEME_ICONS[choice] });
+  return [option(first), option(second), ...rest.map(option)];
+};
 
 const isThemeItem = (entry: FinSideNavMenuEntry): entry is FinSideNavThemeItem => 'type' in entry && entry.type === 'theme';
 
@@ -243,11 +271,7 @@ export function FinSideNav({
                 aria-labelledby={themeTitleId}
                 value={item.value}
                 onValueChange={(next) => item.onValueChange(next as FinSideNavTheme)}
-                options={[
-                  { value: 'system', label: item.optionLabels?.system ?? 'System', icon: 'desktop_windows' },
-                  { value: 'light', label: item.optionLabels?.light ?? 'Light', icon: 'light_mode' },
-                  { value: 'dark', label: item.optionLabels?.dark ?? 'Dark', icon: 'dark_mode' },
-                ]}
+                options={themeOptions(themeChoices(item.options), item.optionLabels)}
               />
             }
           />
