@@ -11,6 +11,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { FinButton } from '../Button';
+import { FinListStandard } from '../ListStandard';
+import { FinMenu } from '../Menu';
 import {
   addDays,
   addMonths,
@@ -22,6 +24,7 @@ import {
   monthGrid,
   monthOf,
   monthTitle,
+  MONTH_NAMES,
   nextRange,
   startOfWeek,
   WEEKDAYS,
@@ -30,6 +33,12 @@ import {
 
 export type { FinDateRange };
 import * as styles from './FinCalendar.styles';
+
+/**
+ * The month's title (shadcn's `captionLayout`): `label` the title as text; `dropdown` a month and a year menu;
+ * `dropdown-months` / `dropdown-years` one menu, the other part as text.
+ */
+export type FinCalendarCaptionLayout = 'label' | 'dropdown' | 'dropdown-months' | 'dropdown-years';
 
 interface FinCalendarCommonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
   /** The earliest date that can be chosen, as YYYY-MM-DD. */
@@ -53,6 +62,16 @@ interface FinCalendarCommonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   previousLabel?: string;
   /** The next month button's name. Default "Next month". */
   nextLabel?: string;
+  /**
+   * Code only (2 Dec 2026, shadcn's `captionLayout`): the title as text (`label`, default), or menus to pick the month
+   * and year (`dropdown`; `dropdown-months` or `dropdown-years` for one of them), e.g. for a date of birth. The years
+   * run from `min`'s to `max`'s; without them, 100 years before today to 10 after. Two months: on the first only.
+   */
+  captionLayout?: FinCalendarCaptionLayout;
+  /** The month menu's name. Default "Month". */
+  monthLabel?: string;
+  /** The year menu's name. Default "Year". */
+  yearLabel?: string;
 }
 
 export interface FinCalendarSingleProps extends FinCalendarCommonProps {
@@ -80,6 +99,59 @@ export type FinCalendarProps = FinCalendarSingleProps | FinCalendarRangeProps;
 
 const EMPTY_RANGE: FinDateRange = { from: null, to: null };
 
+/** Years listed without `min` / `max`: 100 before today's and 10 after (only the list; any date can still be chosen). */
+const YEARS_BEFORE = 100;
+const YEARS_AFTER = 10;
+
+interface CaptionOption {
+  value: string;
+  text: string;
+  disabled?: boolean;
+}
+
+/**
+ * A month or year menu in the title: a Tertiary Small button in the title's colour with a down arrow (up while open, as
+ * the row count's), opening a select menu (FinMenu `kind="select"`); choosing one shows that month.
+ */
+function CaptionSelect({ label, value, options, onSelect }: { label: string; value: string; options: CaptionOption[]; onSelect: (value: string) => void }) {
+  const text = options.find((option) => option.value === value)?.text ?? value;
+  return (
+    <FinMenu
+      kind="select"
+      label={label}
+      trigger={(menuProps) => (
+        <FinButton
+          {...menuProps}
+          variant="tertiary"
+          size="small"
+          contentTone="primary"
+          icon="trailing"
+          iconName={menuProps['aria-expanded'] ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+          // The visible text first, then what it is (WCAG 2.5.3): "Aug, Month".
+          aria-label={`${text}, ${label}`}
+        >
+          {text}
+        </FinButton>
+      )}
+    >
+      {options.map((option) => (
+        <FinListStandard
+          key={option.value}
+          as="li"
+          size="small"
+          density="compact"
+          behavior="option"
+          divider={false}
+          title={option.text}
+          selected={option.value === value}
+          disabled={!!option.disabled}
+          onClick={() => onSelect(option.value)}
+        />
+      ))}
+    </FinMenu>
+  );
+}
+
 /**
  * A calendar (code first, 13 Nov 2026; no Figma component: shadcn's calendar in this system's tokens; DESIGN.md §9).
  * Weeks start on Monday; each month shows six weeks. `mode="single"` picks a date; `mode="range"` a start, then an
@@ -103,6 +175,9 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
     today: todayProp,
     previousLabel = 'Previous month',
     nextLabel = 'Next month',
+    captionLayout = 'label',
+    monthLabel = 'Month',
+    yearLabel = 'Year',
     className,
     ...rest
   } = props;
@@ -119,6 +194,8 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
   // Today: known only after the first render, unless given (no clock during render, for Next.js).
   const [clockToday, setClockToday] = useState<string | null>(null);
   useEffect(() => {
+    // Deliberate: the clock is read only after the first render, so the server and the client agree (Next.js).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!todayProp) setClockToday(localToday());
   }, [todayProp]);
   const today = todayProp ?? clockToday;
@@ -210,6 +287,27 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
   const [bandFrom, bandTo] =
     range.from && rangeEnd ? (rangeEnd < range.from ? [rangeEnd, range.from] : [range.from, rangeEnd]) : [null, null];
 
+  // The title's menus: the first month shown, kept within `min` / `max` (with two months, the second's too).
+  const firstAllowed = min ? monthOf(min) : null;
+  const lastAllowed = max ? addMonths(monthOf(max), 1 - numberOfMonths) : null;
+  const clampMonth = (month: string) =>
+    firstAllowed && month < firstAllowed ? firstAllowed : lastAllowed && month > lastAllowed ? lastAllowed : month;
+  const shownYear = shownMonth ? Number(shownMonth.slice(0, 4)) : 0;
+  const thisYear = today ? Number(today.slice(0, 4)) : shownYear;
+  const firstYear = Math.min(min ? Number(min.slice(0, 4)) : thisYear - YEARS_BEFORE, shownYear);
+  const lastYear = Math.max(max ? Number(max.slice(0, 4)) : thisYear + YEARS_AFTER, shownYear);
+  // Short month names in the menu and its button ("Aug"; decided by design 2 Dec 2026); the hidden title stays full.
+  const monthOptions: CaptionOption[] = MONTH_NAMES.map((name, i) => {
+    const month = `${String(shownYear).padStart(4, '0')}-${String(i + 1).padStart(2, '0')}`;
+    return { value: month.slice(5), text: name.slice(0, 3), disabled: (!!firstAllowed && month < firstAllowed) || (!!lastAllowed && month > lastAllowed) };
+  });
+  const yearOptions: CaptionOption[] = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => {
+    const year = String(firstYear + i).padStart(4, '0');
+    return { value: year, text: year };
+  });
+  const monthMenu = captionLayout === 'dropdown' || captionLayout === 'dropdown-months';
+  const yearMenu = captionLayout === 'dropdown' || captionLayout === 'dropdown-years';
+
   const canGoBack = !!shownMonth && !(min && addMonths(shownMonth, -1) < monthOf(min));
   const canGoOn = !!lastMonth && !(max && addMonths(lastMonth, 1) > monthOf(max));
 
@@ -228,11 +326,44 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
         {shownMonths.map((month, index) => {
           const titleId = `${id}-title-${index}`;
           return (
-            <div key={month} className={styles.month}>
+            // Keyed by position, not month: a new month keeps the header (focus stays on its menus) and the title's live
+            // region, which then announces the change.
+            <div key={index} className={styles.month}>
               <div className={styles.header}>
-                <h2 id={titleId} className={styles.title} aria-live="polite">
+                <h2 id={titleId} className={index === 0 && captionLayout !== 'label' ? styles.titleHidden : styles.title} aria-live="polite">
                   {monthTitle(month)}
                 </h2>
+                {index === 0 && captionLayout !== 'label' && (
+                  // The menus stand in for the title; the title above stays for screen readers (it names the grid).
+                  <div className={styles.caption}>
+                    <div className={styles.captionParts}>
+                      {monthMenu ? (
+                        <CaptionSelect
+                          label={monthLabel}
+                          value={month.slice(5)}
+                          options={monthOptions}
+                          onSelect={(mm) => showMonth(clampMonth(`${month.slice(0, 4)}-${mm}`))}
+                        />
+                      ) : (
+                        <span className={styles.captionText} aria-hidden="true">
+                          {MONTH_NAMES[Number(month.slice(5)) - 1]!.slice(0, 3)}
+                        </span>
+                      )}
+                      {yearMenu ? (
+                        <CaptionSelect
+                          label={yearLabel}
+                          value={month.slice(0, 4)}
+                          options={yearOptions}
+                          onSelect={(year) => showMonth(clampMonth(`${year}-${month.slice(5)}`))}
+                        />
+                      ) : (
+                        <span className={styles.captionText} aria-hidden="true">
+                          {month.slice(0, 4)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {index === 0 && (
                   <FinButton
                     className={styles.previous}

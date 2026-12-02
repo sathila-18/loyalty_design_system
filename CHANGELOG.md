@@ -9,8 +9,11 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 ### Added
 
 - **FinSideNav:** the account menu's Theme row takes `options` (`FinSideNavTheme[]`, default all three) to choose which choices show, for example `{ type: 'theme', value, onValueChange, options: ['light', 'dark'] }` to leave out System (the device's setting). They always show in System, Light, Dark order; at least two (with fewer, all three show). Pass a `value` that is one of them: without System, turn a stored `system` into `light` or `dark`.
+- **FinCalendar:** `captionLayout` (`'label' | 'dropdown' | 'dropdown-months' | 'dropdown-years'`, default `'label'`): month and year menus in the calendar's title, to reach a far date quickly (e.g. a date of birth). The years run from `min` to `max`, or 100 years before today to 10 after; set `max` to today for a date of birth. Also on **FinDatePicker**, **FinDateRangePicker** and **FinDateField**. Optional `monthLabel` / `yearLabel` for the menus' names. New type `FinCalendarCaptionLayout`.
 
 ### Changed
+
+- **FinMenu:** a select menu (`kind="select"`) now opens scrolled to its chosen option, also when opened with a pointer, as a native select.
 
 ### Fixed
 

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { FinCalendar, type FinDateRange } from './FinCalendar';
+import { userEvent, within } from 'storybook/test';
+import { FinCalendar, type FinCalendarCaptionLayout, type FinDateRange } from './FinCalendar';
 import styles from './FinCalendar.stories.module.css';
 
 /** The stories' fixed today, so they look the same every day (and in the visual checks). */
@@ -12,6 +13,7 @@ interface Args {
   min: string;
   max: string;
   noWeekends: boolean;
+  captionLayout: FinCalendarCaptionLayout;
 }
 
 const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
@@ -24,20 +26,26 @@ const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`
  */
 const meta: Meta<Args> = {
   title: 'Components/Date picker/Calendar',
-  args: { mode: 'single', numberOfMonths: 1, min: '', max: '', noWeekends: false },
+  args: { mode: 'single', numberOfMonths: 1, min: '', max: '', noWeekends: false, captionLayout: 'label' },
   argTypes: {
     mode: { control: 'inline-radio', options: ['single', 'range'], description: '`mode`' },
     numberOfMonths: { control: 'inline-radio', options: [1, 2], description: '`numberOfMonths`' },
     min: { control: 'text', description: '`min` (YYYY-MM-DD)' },
     max: { control: 'text', description: '`max` (YYYY-MM-DD)' },
     noWeekends: { control: 'boolean', description: '`isDateDisabled` (weekends here)' },
+    captionLayout: {
+      control: 'inline-radio',
+      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years'],
+      description: '`captionLayout` (code only): the title as text, or month and year menus',
+    },
   },
-  render: function Playground({ mode, numberOfMonths, min, max, noWeekends }) {
+  render: function Playground({ mode, numberOfMonths, min, max, noWeekends, captionLayout }) {
     const [date, setDate] = useState<string | null>(null);
     const [range, setRange] = useState<FinDateRange>({ from: null, to: null });
     const common = {
       today: TODAY,
       numberOfMonths,
+      captionLayout,
       ...(min ? { min } : {}),
       ...(max ? { max } : {}),
       ...(noWeekends ? { isDateDisabled: isWeekend } : {}),
@@ -99,4 +107,35 @@ export const DisabledDates: Story = {
       </div>
     </div>
   ),
+};
+
+/**
+ * Month and year menus (`captionLayout`, code only; shadcn's month and year selector), to reach a far date quickly,
+ * such as a date of birth: `dropdown` (both), `dropdown-months` and `dropdown-years` (one, the other as text). The
+ * years run 100 before today to 10 after, or from `min` to `max`.
+ */
+export const MonthAndYearMenus: Story = {
+  name: 'Month and year menus',
+  render: () => (
+    <div className={styles.row}>
+      {(['dropdown', 'dropdown-months', 'dropdown-years'] as const).map((layout) => (
+        <div key={layout} className={styles.card}>
+          <FinCalendar today={TODAY} captionLayout={layout} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** The year menu open: it scrolls to the year shown (2026), as a native select. */
+export const YearMenuOpen: Story = {
+  name: 'Year menu open',
+  render: () => (
+    <div className={styles.card}>
+      <FinCalendar today={TODAY} captionLayout="dropdown" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '2026, Year' }));
+  },
 };

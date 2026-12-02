@@ -126,4 +126,84 @@ describe('FinCalendar', () => {
     expect(screen.getAllByRole('grid')).toHaveLength(1);
     expect(document.querySelector('[aria-current="date"]')).not.toBeNull();
   });
+
+  describe('captionLayout', () => {
+    it('label (default): the title as text, no menus', () => {
+      render(<FinCalendar today={TODAY} />);
+      expect(screen.getByRole('heading', { name: 'August 2026' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: /Month/ })).toBeNull();
+    });
+
+    it('dropdown: picking a month and a year shows that month; the grid keeps its name', async () => {
+      const user = userEvent.setup();
+      const onMonthChange = vi.fn();
+      render(<FinCalendar today={TODAY} captionLayout="dropdown" onMonthChange={onMonthChange} />);
+      expect(screen.getByRole('grid', { name: 'August 2026' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Aug, Month' }));
+      const months = screen.getByRole('listbox', { name: 'Month' });
+      expect(screen.getByRole('option', { name: 'Aug' })).toHaveAttribute('aria-selected', 'true');
+      expect(months.querySelectorAll('[role="option"]')).toHaveLength(12);
+      await user.click(screen.getByRole('option', { name: 'Mar' }));
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Mar, Month' })).toHaveFocus();
+
+      await user.click(screen.getByRole('button', { name: '2026, Year' }));
+      await user.click(screen.getByRole('option', { name: '1990' }));
+      expect(screen.getByRole('grid', { name: 'March 1990' })).toBeInTheDocument();
+      expect(onMonthChange).toHaveBeenLastCalledWith('1990-03');
+    });
+
+    it('years: 100 before today to 10 after without min / max; from min to max with them', async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(<FinCalendar today={TODAY} captionLayout="dropdown-years" />);
+      await user.click(screen.getByRole('button', { name: '2026, Year' }));
+      let years = screen.getAllByRole('option').map((option) => option.textContent);
+      expect(years[0]).toBe('1926');
+      expect(years.at(-1)).toBe('2036');
+      unmount();
+
+      render(<FinCalendar today={TODAY} captionLayout="dropdown-years" min="2020-03-15" max="2028-06-01" />);
+      await user.click(screen.getByRole('button', { name: '2026, Year' }));
+      years = screen.getAllByRole('option').map((option) => option.textContent);
+      expect(years).toEqual(['2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027', '2028']);
+    });
+
+    it('min / max: months outside them are disabled, and a year change keeps the month within them', async () => {
+      const user = userEvent.setup();
+      render(<FinCalendar today={TODAY} captionLayout="dropdown" defaultMonth="2026-11" min="2020-03-15" max="2028-06-01" />);
+      await user.click(screen.getByRole('button', { name: '2026, Year' }));
+      await user.click(screen.getByRole('option', { name: '2028' }));
+      // November 2028 is after max: June 2028 shows.
+      expect(screen.getByRole('grid', { name: 'June 2028' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Jun, Month' }));
+      expect(screen.getByRole('option', { name: 'Jun' })).not.toHaveAttribute('aria-disabled');
+      expect(screen.getByRole('option', { name: 'Jul' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('dropdown-months: the month menu, the year as text; two months: menus on the first only', () => {
+      const { unmount } = render(<FinCalendar today={TODAY} captionLayout="dropdown-months" />);
+      expect(screen.getByRole('button', { name: 'Aug, Month' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Year/ })).toBeNull();
+      unmount();
+
+      render(<FinCalendar today={TODAY} mode="range" numberOfMonths={2} captionLayout="dropdown" />);
+      expect(screen.getAllByRole('button', { name: /, Month$/ })).toHaveLength(1);
+      expect(screen.getByRole('heading', { name: 'September 2026' })).toBeVisible();
+    });
+
+    it('keyboard: the menu opens on the chosen month; Escape closes it only', async () => {
+      const user = userEvent.setup();
+      render(<FinCalendar today={TODAY} captionLayout="dropdown" />);
+      screen.getByRole('button', { name: 'Aug, Month' }).focus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('option', { name: 'Aug' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument();
+      await user.keyboard('{Enter}');
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Sep, Month' })).toHaveFocus();
+    });
+  });
 });

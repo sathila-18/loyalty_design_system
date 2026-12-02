@@ -18,6 +18,16 @@ export const title =
   'fin:absolute fin:inset-none fin:flex fin:items-center fin:justify-center fin:m-none fin:font-title-small fin:text-primary ' +
   'fin:pointer-events-none';
 
+/* With `captionLayout` menus: the title is for screen readers only, and the menus sit centred in its place. */
+export const titleHidden = 'fin:sr-only';
+
+export const caption = 'fin:absolute fin:inset-none fin:flex fin:items-center fin:justify-center fin:pointer-events-none';
+
+export const captionParts = 'fin:flex fin:items-center fin:pointer-events-auto';
+
+/* The part shown as text beside one menu (`dropdown-months` / `dropdown-years`), in the title's style. */
+export const captionText = 'fin:px-m fin:font-title-small fin:text-primary';
+
 export const previous = 'fin:relative fin:me-auto';
 export const next = 'fin:relative fin:ms-auto';
 
