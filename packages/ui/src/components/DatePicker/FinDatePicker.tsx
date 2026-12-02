@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useState } from 'react';
-import { FinCalendar, type FinDateRange } from '../Calendar';
+import { FinCalendar, type FinCalendarCaptionLayout, type FinDateRange } from '../Calendar';
 import { formatDate } from '../DateField/dates';
 import { DatePickerField, type DatePickerFieldProps } from './DatePickerField';
 
@@ -14,6 +14,11 @@ interface FinDatePickerCommonProps extends DatePickerFieldProps {
   isDateDisabled?: (date: string) => boolean;
   /** Today, as YYYY-MM-DD (see FinCalendar). Default: the viewer's today. */
   today?: string;
+  /**
+   * The calendar's title: text (`label`, default) or month and year menus (`dropdown`, `dropdown-months`,
+   * `dropdown-years`), e.g. for a date of birth (see FinCalendar).
+   */
+  captionLayout?: FinCalendarCaptionLayout;
 }
 
 export interface FinDatePickerProps extends FinDatePickerCommonProps {
@@ -33,7 +38,7 @@ export interface FinDatePickerProps extends FinDatePickerCommonProps {
  * Choosing a date closes the calendar. To type a date as well, use FinDateField.
  */
 export const FinDatePicker = forwardRef<HTMLButtonElement, FinDatePickerProps>(function FinDatePicker(
-  { value, defaultValue, onChange, name, min, max, isDateDisabled, today, placeholder = 'Pick a date', disabled, form, ...rest },
+  { value, defaultValue, onChange, name, min, max, isDateDisabled, today, captionLayout, placeholder = 'Pick a date', disabled, form, ...rest },
   ref,
 ) {
   const [ownValue, setOwnValue] = useState<string | null>(defaultValue ?? null);
@@ -56,6 +61,7 @@ export const FinDatePicker = forwardRef<HTMLButtonElement, FinDatePickerProps>(f
           {...(max ? { max } : {})}
           {...(isDateDisabled ? { isDateDisabled } : {})}
           {...(today ? { today } : {})}
+          {...(captionLayout ? { captionLayout } : {})}
           onChange={(date) => {
             if (value === undefined) setOwnValue(date);
             onChange?.(date);
@@ -96,6 +102,7 @@ export const FinDateRangePicker = forwardRef<HTMLButtonElement, FinDateRangePick
     max,
     isDateDisabled,
     today,
+    captionLayout,
     placeholder = 'Pick a date range',
     disabled,
     form,
@@ -135,6 +142,7 @@ export const FinDateRangePicker = forwardRef<HTMLButtonElement, FinDateRangePick
           {...(max ? { max } : {})}
           {...(isDateDisabled ? { isDateDisabled } : {})}
           {...(today ? { today } : {})}
+          {...(captionLayout ? { captionLayout } : {})}
           onChange={(next) => {
             setDraft(next);
             if (next.from && next.to) {

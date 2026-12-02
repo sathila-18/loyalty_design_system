@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { userEvent, within } from 'storybook/test';
+import type { FinCalendarCaptionLayout } from '../Calendar';
 import type { FinInputBaseSize } from '../InputBase';
 import { FinDatePicker, FinDateRangePicker } from './FinDatePicker';
 import styles from './FinDatePicker.stories.module.css';
@@ -18,6 +19,7 @@ interface Args {
   size: FinInputBaseSize;
   min: string;
   max: string;
+  captionLayout: FinCalendarCaptionLayout;
 }
 
 /** A disabled field's helper text is inactive by design (WCAG exempts disabled controls), as the other fields. */
@@ -41,6 +43,7 @@ const meta: Meta<Args> = {
     size: 'large',
     min: '',
     max: '',
+    captionLayout: 'label',
   },
   argTypes: {
     label: { control: 'text', description: '`label`' },
@@ -52,6 +55,11 @@ const meta: Meta<Args> = {
     size: { control: 'inline-radio', options: ['large', 'small'], description: '`size`' },
     min: { control: 'text', description: '`min` (YYYY-MM-DD)' },
     max: { control: 'text', description: '`max` (YYYY-MM-DD)' },
+    captionLayout: {
+      control: 'inline-radio',
+      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years'],
+      description: "`captionLayout` (code only): the calendar's title as text, or month and year menus",
+    },
   },
   render: function Playground({ showHelperText, helperText, min, max, ...args }) {
     const [date, setDate] = useState<string | null>(null);
@@ -98,6 +106,22 @@ export const Open: Story = {
   ),
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: /Start date/ }));
+  },
+};
+
+/**
+ * A date of birth: the calendar has month and year menus (`captionLayout="dropdown"`, code only) to reach a year far
+ * back quickly, and `max` is today, so no later date can be chosen.
+ */
+export const DateOfBirth: Story = {
+  name: 'Date of birth',
+  render: () => (
+    <div className={`${styles.column} ${styles.open}`}>
+      <FinDatePicker label="Date of birth" today={TODAY} max={TODAY} captionLayout="dropdown" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Date of birth/ }));
   },
 };
 

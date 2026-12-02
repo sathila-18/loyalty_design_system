@@ -2,7 +2,7 @@
 
 import { forwardRef, useState, type ChangeEvent, type FocusEvent } from 'react';
 import { FinIcon } from '../../icons/FinIcon';
-import { FinCalendar } from '../Calendar';
+import { FinCalendar, type FinCalendarCaptionLayout } from '../Calendar';
 import { FinInputBase, type FinInputBaseProps } from '../InputBase';
 import { FinMenu } from '../Menu';
 import { formatDate, maskDate, parseDate } from './dates';
@@ -42,6 +42,11 @@ export interface FinDateFieldProps
   isDateDisabled?: (date: string) => boolean;
   /** Today, as YYYY-MM-DD (the calendar marks it and opens on it). Default: the viewer's today (see FinCalendar). */
   today?: string;
+  /**
+   * The calendar's title: text (`label`, default) or month and year menus (`dropdown`, `dropdown-months`,
+   * `dropdown-years`), e.g. for a date of birth (see FinCalendar).
+   */
+  captionLayout?: FinCalendarCaptionLayout;
   /** The calendar button's name (default "Choose date"). */
   pickerLabel?: string;
   /** The field's own messages after it's left with a wrong date. Defaults are in sentence case, with the dates as shown. */
@@ -70,6 +75,7 @@ export const FinDateField = forwardRef<HTMLInputElement, FinDateFieldProps>(func
     max,
     isDateDisabled,
     today,
+    captionLayout,
     pickerLabel = 'Choose date',
     messages,
     error = false,
@@ -170,6 +176,7 @@ export const FinDateField = forwardRef<HTMLInputElement, FinDateFieldProps>(func
             {...(max ? { max } : {})}
             {...(isDateDisabled ? { isDateDisabled } : {})}
             {...(today ? { today } : {})}
+            {...(captionLayout ? { captionLayout } : {})}
             onChange={(date) => {
               update(formatDate(date));
               // Focus back in the text before the menu goes, so it doesn't land on the button.

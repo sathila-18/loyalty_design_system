@@ -239,10 +239,6 @@ export function FinMenu({
     const current = menuEl.querySelector<HTMLElement>(
       kind === 'select' ? '[role="option"][aria-selected="true"]' : '[aria-current="page"]',
     );
-    // A select with a search field: the chosen option scrolled into view. The field stays in its default state (not
-    // focused, decided 22 Oct 2026); typing moves into it (see onMenuKeyDown).
-    const field = menuEl.querySelector<HTMLElement>('[data-menu-header] input');
-    if (kind === 'select' && field) current?.scrollIntoView?.({ block: 'center' });
     // Content can name where focus goes (`data-menu-focus`): a select's or action's list, a calendar's day (13 Nov 2026).
     const marked = menuEl.querySelector<HTMLElement>('[data-menu-focus]');
     const target =
@@ -258,6 +254,10 @@ export function FinMenu({
               ? current
               : list[0];
     target?.focus();
+    // A select: the chosen option scrolled into view, as a native select (2 Dec 2026, for the calendar's long year
+    // list; was only with a search field). A search field stays in its default state (not focused, decided 22 Oct
+    // 2026); typing moves into it (see onMenuKeyDown).
+    if (kind === 'select' && current && target !== current) current.scrollIntoView?.({ block: 'center' });
     // Only when it's first placed after opening, not on later changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPositioned]);

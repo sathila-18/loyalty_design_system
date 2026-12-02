@@ -1,5 +1,6 @@
 export {
   FinCalendar,
+  type FinCalendarCaptionLayout,
   type FinCalendarProps,
   type FinCalendarRangeProps,
   type FinCalendarSingleProps,
