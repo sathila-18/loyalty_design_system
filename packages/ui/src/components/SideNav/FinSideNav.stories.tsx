@@ -76,7 +76,9 @@ function useStoryTheme() {
     setSystem(next === 'system');
     if (next !== 'system') updateGlobals({ theme: next });
   };
-  return { value, onValueChange };
+  // Light or Dark, whichever shows: what an app turns `system` into when the Theme row has no System choice.
+  const shown: FinSideNavTheme = globals['theme'] === 'dark' ? 'dark' : 'light';
+  return { value, onValueChange, shown };
 }
 
 /** The account menu (an example: the items follow the product): no leading icons; Log out last, after a line. */
@@ -84,12 +86,14 @@ function useAccountProfile(
   role: string | undefined,
   profile: Omit<FinSideNavProfile, 'menu'> = STATIC_PROFILE,
   menuDensity: FinSideNavMenuDensity = 'default',
+  themeOptions?: FinSideNavTheme[],
 ): FinSideNavProfile {
-  const theme = useStoryTheme();
+  const { shown, ...theme } = useStoryTheme();
+  if (themeOptions && !themeOptions.includes(theme.value)) theme.value = shown;
   const menu: FinSideNavMenuEntry[] = [
     { label: 'My profile', onSelect: () => {} },
     { label: 'Settings', onSelect: () => {} },
-    { type: 'theme', ...theme },
+    { type: 'theme', ...theme, ...(themeOptions ? { options: themeOptions } : {}) },
     { label: 'Log out', onSelect: () => {}, separator: true },
   ];
   return { ...profile, ...(role ? { role } : {}), menu, menuDensity };
@@ -162,6 +166,7 @@ interface Args {
   profileAction: 'menu' | 'link' | 'none';
   role: 'Admin' | 'Super admin' | 'none';
   menuDensity: FinSideNavMenuDensity;
+  themeOptions: 'all' | 'light and dark';
   variant: FinSideNavVariant;
 }
 
@@ -177,7 +182,7 @@ const meta: Meta<Args> = {
   title: 'Components/Side nav/Side menu',
   decorators: [withStoryBrand],
   parameters: { layout: 'fullscreen', a11y: { context: { include: ['body'], exclude: KNOWN_CONTRAST_ISSUES } } },
-  args: { type: 'expanded', menu: '#dashboard', showLogo: true, showProfile: true, profileAction: 'menu', role: 'Admin', menuDensity: 'default', variant: 'default' },
+  args: { type: 'expanded', menu: '#dashboard', showLogo: true, showProfile: true, profileAction: 'menu', role: 'Admin', menuDensity: 'default', themeOptions: 'all', variant: 'default' },
   argTypes: {
     type: { control: 'inline-radio', options: ['expanded', 'minimized'], description: 'Figma `Type` (click the button to change it)' },
     menu: {
@@ -202,14 +207,24 @@ const meta: Meta<Args> = {
       options: ['default', 'compact'],
       description: "`profile.menuDensity` (code only): the account menu rows' padding, 16 (`default`) or 8 (`compact`)",
     },
+    themeOptions: {
+      control: 'inline-radio',
+      options: ['all', 'light and dark'],
+      description: "The Theme row's `options` (code only): all three, or `['light', 'dark']` without System",
+    },
     variant: {
       control: 'inline-radio',
       options: ['default', 'tree'],
       description: '`variant` (code only): `tree` draws connected tree lines to a section’s pages',
     },
   },
-  render: function Render({ type, menu, showLogo, showProfile, profileAction, role, menuDensity, variant }) {
-    const menuProfile = useAccountProfile(role === 'none' ? undefined : role, STATIC_PROFILE, menuDensity);
+  render: function Render({ type, menu, showLogo, showProfile, profileAction, role, menuDensity, themeOptions, variant }) {
+    const menuProfile = useAccountProfile(
+      role === 'none' ? undefined : role,
+      STATIC_PROFILE,
+      menuDensity,
+      themeOptions === 'light and dark' ? ['light', 'dark'] : undefined,
+    );
     // The collapse button changes the type; the `type` control sets it again.
     const [ownType, setOwnType] = useStoryState(type);
     useStoryEffect(() => setOwnType(type), [type]);
@@ -251,6 +266,15 @@ export const AccountMenu: Story = {
 export const AccountMenuCompact: Story = {
   name: 'Account menu, compact',
   args: { menuDensity: 'compact' },
+  play: async ({ canvasElement }) => {
+    await openAccountMenu(canvasElement);
+  },
+};
+
+/** Without System (the Theme row's `options={['light', 'dark']}`, code only): only Light and Dark show. */
+export const AccountMenuLightAndDark: Story = {
+  name: 'Account menu, light and dark only',
+  args: { themeOptions: 'light and dark' },
   play: async ({ canvasElement }) => {
     await openAccountMenu(canvasElement);
   },

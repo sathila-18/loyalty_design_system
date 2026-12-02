@@ -8,6 +8,8 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 
 ### Added
 
+- **FinSideNav:** the account menu's Theme row takes `options` (`FinSideNavTheme[]`, default all three) to choose which choices show, for example `{ type: 'theme', value, onValueChange, options: ['light', 'dark'] }` to leave out System (the device's setting). They always show in System, Light, Dark order; at least two (with fewer, all three show). Pass a `value` that is one of them: without System, turn a stored `system` into `light` or `dark`.
+
 ### Changed
 
 ### Fixed
