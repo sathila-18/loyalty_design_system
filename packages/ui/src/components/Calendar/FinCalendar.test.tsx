@@ -206,4 +206,57 @@ describe('FinCalendar', () => {
       expect(screen.getByRole('button', { name: 'Sep, Month' })).toHaveFocus();
     });
   });
+
+  describe('captionLayout="grid"', () => {
+    it('the title shows the years, then the months, then the days again', async () => {
+      const user = userEvent.setup();
+      const onMonthChange = vi.fn();
+      render(<FinCalendar today={TODAY} captionLayout="grid" onMonthChange={onMonthChange} />);
+      await user.click(screen.getByRole('button', { name: 'August 2026, Year' }));
+      expect(screen.getByRole('radiogroup', { name: 'Year' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: '2026' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: '2026' })).toHaveFocus();
+      expect(screen.queryByRole('button', { name: 'Next month' })).toBeNull();
+
+      await user.click(screen.getByRole('radio', { name: '1990' }));
+      expect(screen.getByRole('radiogroup', { name: 'Month' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Aug' })).toHaveFocus();
+
+      await user.click(screen.getByRole('radio', { name: 'Mar' }));
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.getByRole('grid', { name: 'March 1990' })).toBeInTheDocument();
+      expect(onMonthChange).toHaveBeenLastCalledWith('1990-03');
+      expect(document.activeElement).toHaveAttribute('data-date', '1990-03-01');
+    });
+
+    it('keyboard: the arrow keys move by one and by a row, Enter chooses, Escape goes back to the days only', async () => {
+      const user = userEvent.setup();
+      const onKeyDown = vi.fn();
+      render(
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div onKeyDown={(event) => event.key === 'Escape' && onKeyDown()}>
+          <FinCalendar today={TODAY} captionLayout="grid" />
+        </div>,
+      );
+      await user.click(screen.getByRole('button', { name: 'August 2026, Year' }));
+      await user.keyboard('{ArrowDown}{ArrowLeft}');
+      expect(screen.getByRole('radio', { name: '2028' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('radio', { name: 'Aug' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.getByRole('button', { name: 'August 2028, Year' })).toHaveFocus();
+      expect(onKeyDown).not.toHaveBeenCalled();
+    });
+
+    it('min / max: months outside them can’t be chosen', async () => {
+      const user = userEvent.setup();
+      render(<FinCalendar today={TODAY} max={TODAY} captionLayout="grid" />);
+      await user.click(screen.getByRole('button', { name: 'August 2026, Year' }));
+      await user.click(screen.getByRole('radio', { name: '2026' }));
+      expect(screen.getByRole('radio', { name: 'Sep' })).toHaveAttribute('aria-disabled', 'true');
+      await user.click(screen.getByRole('radio', { name: 'Sep' }));
+      expect(screen.getByRole('radiogroup', { name: 'Month' })).toBeInTheDocument();
+    });
+  });
 });

@@ -4298,8 +4298,9 @@ import { FinMultiSelectField } from '@finspace-loyalty/ui';
 | `defaultMonth`, `onMonthChange` | `defaultMonth` (YYYY-MM), `onMonthChange` |
 | `today` | `today` (default: the viewer's, worked out after the first render, for Next.js) |
 | — (code only) | `previousLabel` / `nextLabel` ("Previous month" / "Next month") |
-| `captionLayout` `label` / `dropdown` / `dropdown-months` / `dropdown-years` | `captionLayout` (code only, 2 Dec 2026; default `label`), the same four |
-| `startMonth` / `endMonth` (the menus' range) | the years from `min`'s to `max`'s; without them, 100 before today to 10 after |
+| `captionLayout` `label` / `dropdown` / `dropdown-months` / `dropdown-years` | `captionLayout` (code only, 2 Dec 2026; default `label`), the same four; the menus are at most 240 (2 × `Size-120`) tall and scroll (3 Dec 2026) |
+| — (not in shadcn; as MUI's Date Calendar) | `captionLayout="grid"` (3 Dec 2026): the years, then the months, in place of the days (below) |
+| `startMonth` / `endMonth` (the years' range) | the years from `min`'s to `max`'s; without them, 100 before today to 10 after |
 | — (code only) | `monthLabel` / `yearLabel` ("Month" / "Year": the menus' names) |
 
 **Layout and tokens:** padding `Space-L`; two months `Space-2XL` apart. Header 40 high: the month title (**Title/Small**, `text-primary`) centred over it, the previous button at the start of the first month's header and the next at the end of the last's (FinButton Tertiary Small, icon only, `iconTone="secondary"`). Weekday labels Mo…Su (**Label/Small**, `text-secondary`), 40 × 40. Day buttons **40 × 40**, **Radius-S**, **Body/Medium**; six weeks always (the height never changes):
@@ -4315,6 +4316,8 @@ import { FinMultiSelectField } from '@finspace-loyalty/ui';
 | Focus | the default ring, 2px `border-focused`, 2px out (§10 #6) |
 
 No animation (§5).
+
+**Years and months in the calendar** (`captionLayout="grid"`, asked for by design 3 Dec 2026): the title is a button with an arrow (Tertiary Small, as the menus'). It shows the **years** in place of the days; choosing one shows its **months**; choosing a month shows its days. Three in a row, 40 high, `Space-XS` apart, Radius-S, Body/Medium, the days' colours, the one shown on `bg-active` (as the menus' chosen row; the solid colour is for a chosen date only); in a box of exactly the days' size, so the calendar never changes size and the years scroll (opened on the chosen one, in the middle). The previous and next buttons are hidden meanwhile. The title again, or Escape, goes back to the days. Radios in a `radiogroup`: the arrow keys, Home and End move, Enter or Space chooses. With two months, on the first only.
 
 **Behaviour:** a range's first pick is the start, the second the end (an earlier day swaps them), a third starts again. The previous / next buttons are disabled past `min` / `max`'s months. Dates are ISO strings, all maths in UTC, names in English and fixed: the same on the server and the client.
 
@@ -4997,3 +5000,4 @@ Hidden until 4 Nov 2026: Finspace's story exclusions applied to every brand (§3
 | 2 Dec 2026 | 0.2 | **FinCalendar month and year menus** (code only, §9.86; shadcn's `captionLayout`): `dropdown`, `dropdown-months`, `dropdown-years` (default `label`); our select menus; years from `min` to `max`, else 100 back to 10 ahead; first month only in a range. Also on FinDatePicker, FinDateRangePicker, FinDateField. FinMenu: a select menu opens scrolled to its chosen option (§9.64). Stories: Calendar › Month and year menus, Year menu open; Date picker › Date of birth. |
 | 2 Dec 2026 | 0.2 | **Released v0.12.0** (both packages; what's in it: CHANGELOG.md). |
 | 3 Dec 2026 | 0.2 | **Text fields: a press anywhere in the box focuses the input** (§9.58, §9.78; developers' report: the placeholder stayed and the label didn't show). Only the text line responded before, not the padding around it. The caret is hidden in a field that isn't focused (Chrome drew one after a press beside the field). Approved by design and merged into `main`. |
+| 3 Dec 2026 | 0.2 | **FinCalendar: years and months inside the calendar** (`captionLayout="grid"`, code only, §9.86), and the month and year menus are at most 240 tall. Stories: Calendar › Years in the calendar, Months in the calendar. Branch `feat/calendar-year-view`, awaiting design's approval. |

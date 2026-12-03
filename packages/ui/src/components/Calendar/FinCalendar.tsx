@@ -36,9 +36,10 @@ import * as styles from './FinCalendar.styles';
 
 /**
  * The month's title (shadcn's `captionLayout`): `label` the title as text; `dropdown` a month and a year menu;
- * `dropdown-months` / `dropdown-years` one menu, the other part as text.
+ * `dropdown-months` / `dropdown-years` one menu, the other part as text. `grid` (ours, not shadcn's): the title is a
+ * button that shows the years, then the months, in place of the days.
  */
-export type FinCalendarCaptionLayout = 'label' | 'dropdown' | 'dropdown-months' | 'dropdown-years';
+export type FinCalendarCaptionLayout = 'label' | 'dropdown' | 'dropdown-months' | 'dropdown-years' | 'grid';
 
 interface FinCalendarCommonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
   /** The earliest date that can be chosen, as YYYY-MM-DD. */
@@ -64,7 +65,8 @@ interface FinCalendarCommonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   nextLabel?: string;
   /**
    * Code only (2 Dec 2026, shadcn's `captionLayout`): the title as text (`label`, default), or menus to pick the month
-   * and year (`dropdown`; `dropdown-months` or `dropdown-years` for one of them), e.g. for a date of birth. The years
+   * and year (`dropdown`; `dropdown-months` or `dropdown-years` for one of them), e.g. for a date of birth; or `grid`
+   * (3 Dec 2026): the title opens the years, then the months, inside the calendar, in place of the days. The years
    * run from `min`'s to `max`'s; without them, 100 years before today to 10 after. Two months: on the first only.
    */
   captionLayout?: FinCalendarCaptionLayout;
@@ -103,6 +105,12 @@ const EMPTY_RANGE: FinDateRange = { from: null, to: null };
 const YEARS_BEFORE = 100;
 const YEARS_AFTER = 10;
 
+/** The month and year menus' height: six rows or so, then they scroll (decided by design 3 Dec 2026). */
+const MENU_HEIGHT = 'calc(2 * var(--fin-size-120))';
+
+/** Years or months in a row, in the `grid` view. */
+const GRID_COLUMNS = 3;
+
 interface CaptionOption {
   value: string;
   text: string;
@@ -119,6 +127,7 @@ function CaptionSelect({ label, value, options, onSelect }: { label: string; val
     <FinMenu
       kind="select"
       label={label}
+      maxHeight={MENU_HEIGHT}
       trigger={(menuProps) => (
         <FinButton
           {...menuProps}
@@ -149,6 +158,89 @@ function CaptionSelect({ label, value, options, onSelect }: { label: string; val
         />
       ))}
     </FinMenu>
+  );
+}
+
+/**
+ * The years or months in place of the days (`captionLayout="grid"`): one choice (radios), in a box of the days' size,
+ * which scrolls. It opens on the chosen one; the arrow keys, Home and End move, Enter or Space chooses, Escape goes
+ * back to the days.
+ */
+function CaptionGrid({
+  label,
+  value,
+  options,
+  look,
+  onSelect,
+  onClose,
+}: {
+  label: string;
+  value: string;
+  options: CaptionOption[];
+  look: keyof typeof styles.options;
+  onSelect: (value: string) => void;
+  onClose: () => void;
+}) {
+  const list = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState(value);
+
+  // Focus on the chosen one, in the middle. Only the list scrolls (scrollIntoView would move the page too).
+  useLayoutEffect(() => {
+    const box = list.current;
+    const chosen = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!box || !chosen) return;
+    chosen.focus({ preventScroll: true });
+    box.scrollTop = chosen.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2;
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      // Back to the days only: the picker's menu around it stays open.
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    const index = options.findIndex((option) => option.value === active);
+    const moves: Record<string, number> = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      ArrowUp: index - GRID_COLUMNS,
+      ArrowDown: index + GRID_COLUMNS,
+      Home: 0,
+      End: options.length - 1,
+    };
+    const to = moves[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = options[to];
+    if (!next) return;
+    setActive(next.value);
+    list.current?.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+  };
+
+  return (
+    <div ref={list} role="radiogroup" tabIndex={-1} aria-label={label} className={styles.options[look]} onKeyDown={onKeyDown}>
+      {options.map((option) => {
+        const chosen = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            aria-disabled={option.disabled || undefined}
+            tabIndex={option.value === active ? 0 : -1}
+            className={chosen ? styles.option.selected : option.disabled ? styles.option.disabled : styles.option.default}
+            onClick={() => {
+              if (!option.disabled) onSelect(option.value);
+            }}
+          >
+            {option.text}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -248,11 +340,19 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
   // After a key moves the day, focus follows it (once its button is rendered).
   const root = useRef<HTMLDivElement | null>(null);
   const moveFocus = useRef(false);
+  // `captionLayout="grid"`: what's shown in the first month's box.
+  const [view, setView] = useState<'days' | 'months' | 'years'>('days');
+  const titleButton = useRef<HTMLButtonElement | null>(null);
+  const closeView = () => {
+    setView('days');
+    titleButton.current?.focus();
+  };
   useLayoutEffect(() => {
     if (!moveFocus.current || !active) return;
     moveFocus.current = false;
     root.current?.querySelector<HTMLButtonElement>(`[data-date="${active}"]`)?.focus();
-  }, [active]);
+    // `view`: back from the months, focus goes to a day.
+  }, [active, view]);
 
   const moveTo = (date: string) => {
     moveFocus.current = true;
@@ -333,7 +433,32 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
                 <h2 id={titleId} className={index === 0 && captionLayout !== 'label' ? styles.titleHidden : styles.title} aria-live="polite">
                   {monthTitle(month)}
                 </h2>
-                {index === 0 && captionLayout !== 'label' && (
+                {index === 0 && captionLayout === 'grid' && (
+                  <div className={styles.caption}>
+                    <div className={styles.captionParts}>
+                      <FinButton
+                        ref={titleButton}
+                        variant="tertiary"
+                        size="small"
+                        contentTone="primary"
+                        icon="trailing"
+                        iconName={view === 'days' ? 'keyboard_arrow_down' : 'keyboard_arrow_up'}
+                        aria-label={`${monthTitle(month)}, ${yearLabel}`}
+                        aria-expanded={view !== 'days'}
+                        onClick={() => setView(view === 'days' ? 'years' : 'days')}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Escape' || view === 'days') return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          closeView();
+                        }}
+                      >
+                        {monthTitle(month)}
+                      </FinButton>
+                    </div>
+                  </div>
+                )}
+                {index === 0 && captionLayout !== 'label' && captionLayout !== 'grid' && (
                   // The menus stand in for the title; the title above stays for screen readers (it names the grid).
                   <div className={styles.caption}>
                     <div className={styles.captionParts}>
@@ -364,7 +489,7 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
                     </div>
                   </div>
                 )}
-                {index === 0 && (
+                {index === 0 && view === 'days' && (
                   <FinButton
                     className={styles.previous}
                     variant="tertiary"
@@ -378,7 +503,7 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
                     {previousLabel}
                   </FinButton>
                 )}
-                {index === shownMonths.length - 1 && (
+                {index === shownMonths.length - 1 && (index > 0 || view === 'days') && (
                   <FinButton
                     className={styles.next}
                     variant="tertiary"
@@ -393,81 +518,112 @@ export const FinCalendar = forwardRef<HTMLDivElement, FinCalendarProps>(function
                   </FinButton>
                 )}
               </div>
-              <table
-                role="grid"
-                className={styles.grid}
-                aria-labelledby={titleId}
-                onKeyDown={onGridKeyDown}
-                onMouseLeave={() => setHovered(null)}
-              >
-                <thead>
-                  <tr>
-                    {WEEKDAYS.map((name) => (
-                      <th key={name.short} scope="col" abbr={name.long} className={styles.weekday}>
-                        {name.short}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {monthGrid(month).map((week) => (
-                    <tr key={week[0]}>
-                      {week.map((date) => {
-                        const outside = monthOf(date) !== month;
-                        // Two months side by side: another month's days are left empty (they're in the other grid).
-                        if (outside && numberOfMonths > 1) return <td key={date} className={styles.cell.none} />;
-                        const disabled = isDisabled(date);
-                        const isEnd = isRange ? date === range.from || date === range.to : date === single;
-                        const inBand = !!bandFrom && !!bandTo && bandFrom !== bandTo && date >= bandFrom && date <= bandTo;
-                        const chosen = isRange ? !!range.from && !!range.to && date >= range.from && date <= range.to : isEnd;
-                        const cell = !inBand
-                          ? styles.cell.none
-                          : date === bandFrom
-                            ? styles.cell.start
-                            : date === bandTo
-                              ? styles.cell.end
-                              : styles.cell.band;
-                        const look = isEnd
-                          ? styles.day.selected
-                          : disabled
-                            ? styles.day.disabled
-                            : inBand
-                              ? styles.day.band
-                              : outside
-                                ? styles.day.outside
-                                : styles.day.default;
-                        const isToday = date === today;
-                        return (
-                          <td key={date} className={cell} aria-selected={chosen}>
-                            <button
-                              type="button"
-                              className={isToday && !isEnd ? `${look} ${styles.today}` : look}
-                              tabIndex={date === active ? 0 : -1}
-                              aria-label={longDate(date)}
-                              aria-current={isToday ? 'date' : undefined}
-                              aria-disabled={disabled || undefined}
-                              data-date={date}
-                              data-selected={isEnd || undefined}
-                              data-in-range={(inBand && !isEnd) || undefined}
-                              data-outside={outside || undefined}
-                              // FinMenu puts focus here when a picker opens (DESIGN.md §9.64).
-                              data-menu-focus={date === active || undefined}
-                              onClick={() => choose(date)}
-                              onMouseEnter={isRange ? () => setHovered(date) : undefined}
-                              onFocus={() => {
-                                setFocused(date);
-                                if (isRange) setHovered(date);
-                              }}
-                            >
-                              {Number(date.slice(8, 10))}
-                            </button>
-                          </td>
-                        );
-                      })}
+              <div className={styles.body}>
+                <table
+                  role="grid"
+                  className={index === 0 && view !== 'days' ? styles.grid.hidden : styles.grid.shown}
+                  aria-labelledby={titleId}
+                  onKeyDown={onGridKeyDown}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  <thead>
+                    <tr>
+                      {WEEKDAYS.map((name) => (
+                        <th key={name.short} scope="col" abbr={name.long} className={styles.weekday}>
+                          {name.short}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {monthGrid(month).map((week) => (
+                      <tr key={week[0]}>
+                        {week.map((date) => {
+                          const outside = monthOf(date) !== month;
+                          // Two months side by side: another month's days are left empty (they're in the other grid).
+                          if (outside && numberOfMonths > 1) return <td key={date} className={styles.cell.none} />;
+                          const disabled = isDisabled(date);
+                          const isEnd = isRange ? date === range.from || date === range.to : date === single;
+                          const inBand = !!bandFrom && !!bandTo && bandFrom !== bandTo && date >= bandFrom && date <= bandTo;
+                          const chosen = isRange ? !!range.from && !!range.to && date >= range.from && date <= range.to : isEnd;
+                          const cell = !inBand
+                            ? styles.cell.none
+                            : date === bandFrom
+                              ? styles.cell.start
+                              : date === bandTo
+                                ? styles.cell.end
+                                : styles.cell.band;
+                          const look = isEnd
+                            ? styles.day.selected
+                            : disabled
+                              ? styles.day.disabled
+                              : inBand
+                                ? styles.day.band
+                                : outside
+                                  ? styles.day.outside
+                                  : styles.day.default;
+                          const isToday = date === today;
+                          return (
+                            <td key={date} className={cell} aria-selected={chosen}>
+                              <button
+                                type="button"
+                                className={isToday && !isEnd ? `${look} ${styles.today}` : look}
+                                tabIndex={date === active ? 0 : -1}
+                                aria-label={longDate(date)}
+                                aria-current={isToday ? 'date' : undefined}
+                                aria-disabled={disabled || undefined}
+                                data-date={date}
+                                data-selected={isEnd || undefined}
+                                data-in-range={(inBand && !isEnd) || undefined}
+                                data-outside={outside || undefined}
+                                // FinMenu puts focus here when a picker opens (DESIGN.md §9.64).
+                                data-menu-focus={date === active || undefined}
+                                onClick={() => choose(date)}
+                                onMouseEnter={isRange ? () => setHovered(date) : undefined}
+                                onFocus={() => {
+                                  setFocused(date);
+                                  if (isRange) setHovered(date);
+                                }}
+                              >
+                                {Number(date.slice(8, 10))}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {index === 0 && view === 'years' && (
+                  <CaptionGrid
+                    key="years"
+                    label={yearLabel}
+                    look="years"
+                    value={month.slice(0, 4)}
+                    options={yearOptions}
+                    onClose={closeView}
+                    onSelect={(year) => {
+                      showMonth(clampMonth(`${year}-${month.slice(5)}`));
+                      setView('months');
+                    }}
+                  />
+                )}
+                {index === 0 && view === 'months' && (
+                  <CaptionGrid
+                    key="months"
+                    label={monthLabel}
+                    look="months"
+                    value={month.slice(5)}
+                    options={monthOptions}
+                    onClose={closeView}
+                    onSelect={(mm) => {
+                      moveFocus.current = true;
+                      showMonth(clampMonth(`${month.slice(0, 4)}-${mm}`));
+                      setView('days');
+                    }}
+                  />
+                )}
+              </div>
             </div>
           );
         })}
