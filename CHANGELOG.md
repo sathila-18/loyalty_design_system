@@ -8,7 +8,11 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 
 ### Added
 
+- **FinCalendar:** `captionLayout="grid"`: the title ("December 2026") opens the years inside the calendar, in place of the days, then the year's months. The calendar keeps its size. Also on **FinDatePicker**, **FinDateRangePicker** and **FinDateField**. Optional; the default doesn't change.
+
 ### Changed
+
+- **FinCalendar:** the month and year menus (`captionLayout="dropdown"`…) are at most 240px tall and scroll; they used to fill the window.
 
 ### Fixed
 

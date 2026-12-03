@@ -57,7 +57,7 @@ const meta: Meta<Args> = {
     max: { control: 'text', description: '`max` (YYYY-MM-DD)' },
     captionLayout: {
       control: 'inline-radio',
-      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years'],
+      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years', 'grid'],
       description: "`captionLayout` (code only): the calendar's title as text, or month and year menus",
     },
   },

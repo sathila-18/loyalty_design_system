@@ -35,8 +35,8 @@ const meta: Meta<Args> = {
     noWeekends: { control: 'boolean', description: '`isDateDisabled` (weekends here)' },
     captionLayout: {
       control: 'inline-radio',
-      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years'],
-      description: '`captionLayout` (code only): the title as text, or month and year menus',
+      options: ['label', 'dropdown', 'dropdown-months', 'dropdown-years', 'grid'],
+      description: '`captionLayout` (code only): the title as text, month and year menus, or years and months in the calendar',
     },
   },
   render: function Playground({ mode, numberOfMonths, min, max, noWeekends, captionLayout }) {
@@ -137,5 +137,36 @@ export const YearMenuOpen: Story = {
   ),
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '2026, Year' }));
+  },
+};
+
+/**
+ * Years and months inside the calendar (`captionLayout="grid"`, code only): the title opens the years in place of the
+ * days; choosing one shows its months, and choosing a month goes back to the days. The calendar keeps its size.
+ */
+export const YearsInTheCalendar: Story = {
+  name: 'Years in the calendar',
+  render: () => (
+    <div className={styles.card}>
+      <FinCalendar today={TODAY} captionLayout="grid" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'August 2026, Year' }));
+  },
+};
+
+/** The months, after a year is chosen; those outside `min` and `max` (here, after August 2026) can't be. */
+export const MonthsInTheCalendar: Story = {
+  name: 'Months in the calendar',
+  render: () => (
+    <div className={styles.card}>
+      <FinCalendar today={TODAY} max={TODAY} captionLayout="grid" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'August 2026, Year' }));
+    await userEvent.click(canvas.getByRole('radio', { name: '2026' }));
   },
 };
