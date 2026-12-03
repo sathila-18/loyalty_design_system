@@ -3406,6 +3406,8 @@ import { FinSideNav } from '@finspace-loyalty/ui';
 
 **Mask** (code only, 27 Oct 2026, for FinDateField): `mask` (a format such as "DD/MM/YYYY") is shown in `text-placeholder` behind a controlled `value`, the part not typed yet, so the format stays while typing; hidden while the placeholder shows (empty, not focused); `text-disabled` when disabled.
 
+**Press anywhere** (code only, 3 Dec 2026): a press anywhere in the box focuses the input (the padding, icons, prefix and suffix too), except on a control with its own press (the password eye, the clear and calendar buttons, the country selector) or in an open menu. `focusFieldOnPress`, shared with FinTextArea (§9.78). Not with a `control`, which takes its own presses.
+
 **Built (21 Oct 2026).** Storybook (Internal/Input field/Input field base): Playground (every Figma property, and `size`), Types (Figma), Sizes, States (Figma), Focused, Typing, Focused + error, Accessories, On a surface, Stacked. Checked against Figma in a browser: 343 × 74, box 48 (updated 21 Oct 2026), input 279 wide at 16 / 12, helper 8 below, label centred on the top border 16 in; Enabled, Complete, Disabled, Error, Focused and Typing colors as Figma, in Light and Dark; the notch shows the surface behind it; stacked fields 24 apart; Small: box 40, 343 × 66 with the helper, input at 16 / 8, every icon 20, the Country selector filling the 40. a11y: no violations in Light or Dark apart from disabled helper text (exempt, as §9.20).
 
 ### 9.59 FinTextField (Input field-standard) — public
@@ -4994,3 +4996,4 @@ Hidden until 4 Nov 2026: Finspace's story exclusions applied to every brand (§3
 | 2 Dec 2026 | 0.2 | **FinSideNav Theme row `options`** (code only, §9.57): which theme choices show, e.g. `['light', 'dark']` without System; always in System, Light, Dark order, at least two. Story: Account menu, light and dark only. |
 | 2 Dec 2026 | 0.2 | **FinCalendar month and year menus** (code only, §9.86; shadcn's `captionLayout`): `dropdown`, `dropdown-months`, `dropdown-years` (default `label`); our select menus; years from `min` to `max`, else 100 back to 10 ahead; first month only in a range. Also on FinDatePicker, FinDateRangePicker, FinDateField. FinMenu: a select menu opens scrolled to its chosen option (§9.64). Stories: Calendar › Month and year menus, Year menu open; Date picker › Date of birth. |
 | 2 Dec 2026 | 0.2 | **Released v0.12.0** (both packages; what's in it: CHANGELOG.md). |
+| 3 Dec 2026 | 0.2 | **Text fields: a press anywhere in the box focuses the input** (§9.58, §9.78; developers' report: the placeholder stayed and the label didn't show). Only the text line responded before, not the padding around it. Branch `fix/field-click-area`, awaiting design's approval. |

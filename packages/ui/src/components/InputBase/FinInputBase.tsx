@@ -7,6 +7,7 @@ import { FinCountrySelector } from '../CountrySelector';
 import { FinDivider } from '../Divider';
 import { FinHelperText } from '../HelperText';
 import * as styles from './FinInputBase.styles';
+import { focusFieldOnPress } from './focusFieldOnPress';
 
 /**
  * Figma `Type` (code `variant`, so `type` stays the input's own, as FinButton): Default, Payment (the same box; the
@@ -140,7 +141,12 @@ export const FinInputBase = forwardRef<HTMLInputElement, FinInputBaseProps>(func
       data-filled={filled ? '' : undefined}
       data-control={control ? '' : undefined}
     >
-      <div ref={setFieldEl} className={styles.field}>
+      <div
+        ref={setFieldEl}
+        className={styles.field}
+        // A `control` (a select's button) takes its own presses.
+        onMouseDown={control ? undefined : (event) => focusFieldOnPress(event, id)}
+      >
         {variant === 'mobile-number' && (
           <>
             <FinCountrySelector

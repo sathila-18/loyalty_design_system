@@ -127,4 +127,45 @@ describe('FinInputBase', () => {
     rerender(<FinInputBase label="Email" placeholder="name@email.com" />);
     expect(screen.getByRole('textbox')).not.toHaveAttribute('data-label-hidden');
   });
+
+  describe('a press in the box', () => {
+    it('focuses the input from the padding, an icon, the prefix and the suffix', async () => {
+      const user = userEvent.setup();
+      render(<FinInputBase label="Discount" prefix="LKR" suffix="%" leading={<FinIcon name="search" />} />);
+      const input = screen.getByRole('textbox');
+      const content = input.parentElement!;
+      for (const part of [content, content.parentElement!, screen.getByText('search'), screen.getByText('LKR'), screen.getByText('%')]) {
+        input.blur();
+        await user.click(part);
+        expect(input).toHaveFocus();
+      }
+    });
+
+    it('works inside a focusable container, such as a side sheet', async () => {
+      const user = userEvent.setup();
+      render(
+        <div tabIndex={-1}>
+          <FinInputBase label="Email" />
+        </div>,
+      );
+      await user.click(screen.getByRole('textbox').parentElement!);
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('leaves a button in the field its own press', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(<FinInputBase label="Email" trailing={<button type="button" onClick={onClick}>Clear</button>} />);
+      await user.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(onClick).toHaveBeenCalledOnce();
+      expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus();
+    });
+
+    it('does nothing when disabled', async () => {
+      const user = userEvent.setup();
+      render(<FinInputBase label="Email" disabled />);
+      await user.click(screen.getByRole('textbox').parentElement!);
+      expect(screen.getByRole('textbox')).not.toHaveFocus();
+    });
+  });
 });
