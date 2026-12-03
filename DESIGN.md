@@ -5001,3 +5001,4 @@ Hidden until 4 Nov 2026: Finspace's story exclusions applied to every brand (§3
 | 2 Dec 2026 | 0.2 | **Released v0.12.0** (both packages; what's in it: CHANGELOG.md). |
 | 3 Dec 2026 | 0.2 | **Text fields: a press anywhere in the box focuses the input** (§9.58, §9.78; developers' report: the placeholder stayed and the label didn't show). Only the text line responded before, not the padding around it. The caret is hidden in a field that isn't focused (Chrome drew one after a press beside the field). Approved by design and merged into `main`. |
 | 3 Dec 2026 | 0.2 | **FinCalendar: years and months inside the calendar** (`captionLayout="grid"`, code only, §9.86), and the month and year menus are at most 240 tall. Stories: Calendar › Years in the calendar, Months in the calendar. Approved by design and merged into `main`. |
+| 3 Dec 2026 | 0.2 | **Released v0.13.0** (both packages; what's in it: CHANGELOG.md). |

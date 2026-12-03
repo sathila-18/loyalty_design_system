@@ -8,6 +8,18 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Breaking
+
+### Known issues
+
+## v0.13.0 — 2026-12-03
+
+### Added
+
 - **FinCalendar:** `captionLayout="grid"`: the title ("December 2026") opens the years inside the calendar, in place of the days, then the year's months. The calendar keeps its size. Also on **FinDatePicker**, **FinDateRangePicker** and **FinDateField**. Optional; the default doesn't change.
 
 ### Changed
@@ -17,10 +29,6 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 ### Fixed
 
 - **Text fields** (FinTextField, FinPasswordField, FinSearchField, FinDateField, FinTextArea): a click anywhere in the box now focuses the field. Before, only a click on the text line did: the padding, icons, prefix and suffix didn't respond, so the placeholder stayed and the label didn't show. Also, a click just outside a field (for example in a side sheet) no longer shows a typing cursor in a field that isn't focused. Nothing to change in your app.
-
-### Breaking
-
-### Known issues
 
 ## v0.12.0 — 2026-12-02
 
