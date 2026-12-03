@@ -20,7 +20,7 @@ export const content = 'fin:group/field-content fin:flex fin:flex-1 fin:min-w-0 
  */
 const textareaBase =
   'fin:peer/field-value fin:flex-1 fin:box-content fin:min-w-0 fin:textarea-rows fin:m-none fin:p-none fin:overflow-y-auto ' +
-  'fin:border-none fin:border-current fin:outline-none fin:bg-transparent fin:text-primary fin:font-body-large fin:caret-fg-brand ' +
+  'fin:border-none fin:border-current fin:outline-none fin:bg-transparent fin:text-primary fin:font-body-large fin:not-focus:caret-transparent fin:focus:caret-fg-brand ' +
   'fin:resize-none fin:disabled:text-disabled fin:placeholder:text-placeholder fin:placeholder:opacity-100 ' +
   'fin:disabled:placeholder:text-disabled';
 

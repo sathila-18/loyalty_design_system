@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { FinHelperText } from '../HelperText';
+import { focusFieldOnPress } from '../InputBase/focusFieldOnPress';
 import * as styles from './FinTextArea.styles';
 
 export interface FinTextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'children' | 'rows'> {
@@ -86,7 +87,9 @@ export const FinTextArea = forwardRef<HTMLTextAreaElement, FinTextAreaProps>(fun
       data-error={error && !disabled ? '' : undefined}
       data-disabled={disabled ? '' : undefined}
     >
-      <div className={styles.field}>
+      {/* A pointer shortcut only: the text area is the keyboard control. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+      <div className={styles.field} onMouseDown={(event) => focusFieldOnPress(event, id)}>
         <div className={styles.content}>
           <textarea
             {...rest}

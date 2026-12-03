@@ -48,13 +48,14 @@ export const text: Record<FinInputBaseSize, string> = {
 };
 
 /*
- * The input: no native look; caret fg-brand. Its placeholder text-placeholder (disabled: text-disabled). Focused, the
+ * The input: no native look; caret fg-brand, only while focused: a press beside a field in a focusable area (a side
+ * sheet's body) makes Chrome draw a caret in the nearest input without focusing it. Its placeholder text-placeholder (disabled: text-disabled). Focused, the
  * label takes over from the placeholder; without a visible label (FinSearchField) the placeholder stays (decided by
  * design 22 Oct 2026). A search input uses its own clear button (search-plain in tailwind.css).
  */
 const inputBase =
   'fin:peer/field-value fin:flex-1 fin:min-w-0 fin:h-24 fin:m-none fin:p-none fin:border-none fin:border-current fin:outline-none ' +
-  'fin:bg-transparent fin:text-primary fin:caret-fg-brand fin:search-plain fin:disabled:text-disabled ' +
+  'fin:bg-transparent fin:text-primary fin:not-focus:caret-transparent fin:focus:caret-fg-brand fin:search-plain fin:disabled:text-disabled ' +
   'fin:placeholder:text-placeholder fin:placeholder:opacity-100 fin:disabled:placeholder:text-disabled';
 
 export const input = {

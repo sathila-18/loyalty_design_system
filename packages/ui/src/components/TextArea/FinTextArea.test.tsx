@@ -65,4 +65,11 @@ describe('FinTextArea', () => {
     render(<FinTextArea label="Notes" showLabel={false} />);
     expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('data-label-hidden');
   });
+
+  it('is focused by a press on its padding', async () => {
+    const user = userEvent.setup();
+    render(<FinTextArea label="Notes" />);
+    await user.click(screen.getByRole('textbox').parentElement!);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
 });

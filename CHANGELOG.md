@@ -12,6 +12,8 @@ Sections: **Added** · **Changed** · **Fixed** · **Breaking** (with what devel
 
 ### Fixed
 
+- **Text fields** (FinTextField, FinPasswordField, FinSearchField, FinDateField, FinTextArea): a click anywhere in the box now focuses the field. Before, only a click on the text line did: the padding, icons, prefix and suffix didn't respond, so the placeholder stayed and the label didn't show. Also, a click just outside a field (for example in a side sheet) no longer shows a typing cursor in a field that isn't focused. Nothing to change in your app.
+
 ### Breaking
 
 ### Known issues
